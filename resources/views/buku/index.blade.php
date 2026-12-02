@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -18,15 +19,42 @@
         <button type="submit">Keluar</button>
     </form>
 
+    @if (session('status'))
+        <p>{{ session('status') }}</p>
+    @endif
+
+    <h2>Filter Katalog Buku</h2>
+
+    <form method="GET" action="{{ route('buku.index') }}">
+        <input
+            type="text"
+            name="cari"
+            value="{{ $cari }}"
+            placeholder="Cari judul buku..."
+        >
+
+        <select name="kategori_id">
+            <option value="">Semua Kategori</option>
+
+            @foreach ($kategoris as $kategori)
+                <option
+                    value="{{ $kategori->id }}"
+                    {{ (string) $kategoriId === (string) $kategori->id ? 'selected' : '' }}
+                >
+                    {{ $kategori->nama }}
+                </option>
+            @endforeach
+        </select>
+
+        <button type="submit">Cari</button>
+        <a href="{{ route('buku.index') }}">Reset</a>
+    </form>
+
     @can('kelola-buku')
         <p>
             <a href="{{ route('buku.create') }}">Tambah Buku</a>
         </p>
     @endcan
-
-    @if (session('status'))
-        <p>{{ session('status') }}</p>
-    @endif
 
     <table border="1">
         <tr>
@@ -39,7 +67,7 @@
             @endcan
         </tr>
 
-        @foreach ($bukus as $buku)
+        @forelse ($bukus as $buku)
             <tr>
                 <td>{{ $buku->kode }}</td>
                 <td>{{ $buku->judul }}</td>
@@ -53,14 +81,18 @@
                               action="{{ route('buku.destroy', $buku) }}">
                             @csrf
                             @method('DELETE')
-
                             <button type="submit">Hapus</button>
                         </form>
                     </td>
                 @endcan
             </tr>
-        @endforeach
-
+        @empty
+            <tr>
+                <td colspan="{{ auth()->user()->can('kelola-buku') ? 4 : 3 }}">
+                    Buku tidak ditemukan.
+                </td>
+            </tr>
+        @endforelse
     </table>
 
 </body>

@@ -10,12 +10,33 @@ use Illuminate\Validation\Rule;
 
 class BukuController extends Controller
 {
-    public function index(): View
-    {
-        return view('buku.index', [
-            'bukus' => Buku::with('kategori')->orderBy('id')->get()
-        ]);
-    }
+    public function index(Request $request): View
+{
+    $validated = $request->validate([
+        'cari' => ['nullable', 'string', 'max:100'],
+        'kategori_id' => ['nullable', 'integer', 'exists:kategoris,id'],
+    ]);
+
+    $cari = trim($validated['cari'] ?? '');
+    $kategoriId = $validated['kategori_id'] ?? null;
+
+    $bukus = Buku::with('kategori')
+        ->when($cari !== '', function ($query) use ($cari) {
+            $query->where('judul', 'like', '%' . $cari . '%');
+        })
+        ->when($kategoriId, function ($query) use ($kategoriId) {
+            $query->where('kategori_id', $kategoriId);
+        })
+        ->orderBy('id')
+        ->get();
+
+    return view('buku.index', [
+        'bukus' => $bukus,
+        'kategoris' => Kategori::orderBy('nama')->get(),
+        'cari' => $cari,
+        'kategoriId' => $kategoriId,
+    ]);
+}
 
     public function create(): View
     {
